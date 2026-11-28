@@ -29,10 +29,13 @@ This guide walks you through hosting **Vitals** for free on **GitHub Pages**, co
 
 ## 2. Connect Your Private Google Sheet (5-Minute One-Time Setup)
 
+> **Tip:** These same step-by-step instructions—including a one-click **Copy `Code.gs`** button—are built right into **Vitals → Settings → Google Sheets Sync → Setup Guide**, so you can complete setup without switching back to GitHub.
+
 1. Create a brand-new Google Sheet in your Google Drive (e.g., **Vitals Data**).
    *(The script will automatically create `BloodPressure`, `Weight`, and `Meta` tabs on first sync.)*
 2. In the Sheet menu, open **Extensions → Apps Script**.
-3. Delete any starter code in `Code.gs` and paste the entire contents of [`apps-script/Code.gs`](../apps-script/Code.gs), then save (`Ctrl+S` / `Cmd+S`). *(Includes `@OnlyCurrentDoc`, so Google only grants access to this single spreadsheet.)*
+3. Delete any starter code in `Code.gs` and paste the
+ entire contents of [`apps-script/Code.gs`](../apps-script/Code.gs) (or click **Copy `Code.gs`** in Vitals **Settings**), then save (`Ctrl+S` / `Cmd+S`). *(Includes `@OnlyCurrentDoc`, so Google only grants access to this single spreadsheet.)*
 4. Open Vitals → **Settings → Google Sheets Sync** and click **Generate strong key** to create a 48-character cryptographic key, then copy it. *(Keys shorter than 32 characters are rejected by both the app and Apps Script.)*
 5. Back in Apps Script, click **Project Settings** (gear icon on the left) → scroll to **Script Properties** → click **Add script property**:
    - **Property:** `SYNC_KEY`

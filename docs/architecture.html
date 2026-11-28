@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vitals Tracker — Project Organization &amp; Secure Google Sheets Sync</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --surface-code: #0f172a;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.1);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.1);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.11);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --violet: #7c3aed;
+      --violet-soft: rgba(124, 58, 237, 0.1);
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.04);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    html.dark {
+      --bg: #020617;
+      --surface: #0f172a;
+      --surface-alt: #1e293b;
+      --surface-code: #020617;
+      --text: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --text-subtle: #94a3b8;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.14);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.14);
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code, pre {
+      font-family: var(--mono);
+    }
+
+    code {
+      font-size: 0.85em;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 0.1em 0.4em;
+      border-radius: 6px;
+    }
+
+    pre {
+      margin: 0;
+      padding: 14px 16px;
+      background: var(--surface-code);
+      color: #e2e8f0;
+      border-radius: 12px;
+      border: 1px solid #1e293b;
+      overflow-x: auto;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    /* Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(12px);
+      background: color-mix(in srgb, var(--surface) 84%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #e11d48, #0284c7);
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      box-shadow: 0 4px 12px rgba(225, 29, 72, 0.25);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-links a:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .nav-links a.highlight {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+
+    .theme-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .theme-btn:hover { background: var(--surface-alt); }
+
+    /* Layout Container */
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 32px 24px 72px;
+    }
+
+    /* Hero */
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 32px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: -40% -10% auto auto;
+      width: 380px;
+      height: 380px;
+      background: radial-gradient(circle, var(--accent-soft), transparent 70%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .hero h1 {
+      margin: 14px 0 10px;
+      font-size: clamp(26px, 4vw, 38px);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 78ch;
+      color: var(--text-muted);
+      font-size: 15.5px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    .kpi {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-subtle);
+    }
+
+    .kpi-val {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-top: 2px;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Section Headings */
+    section { margin-top: 48px; }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: -0.02em;
+    }
+
+    .section-head p {
+      margin: 4px 0 0;
+      color: var(--text-muted);
+      font-size: 14.5px;
+      max-width: 76ch;
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .pill-blue { background: var(--accent-soft); color: var(--accent); }
+    .pill-rose { background: var(--rose-soft); color: var(--rose); }
+    .pill-green { background: var(--emerald-soft); color: var(--emerald); }
+    .pill-amber { background: var(--amber-soft); color: var(--amber); }
+    .pill-violet { background: var(--violet-soft); color: var(--violet); }
+
+    /* Interactive Project Explorer */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .filter-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .filter-btn.active, .filter-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .explorer-split {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .explorer-split { grid-template-columns: 1fr; }
+    }
+
+    .tree-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      font-family: var(--mono);
+      font-size: 12.5px;
+    }
+
+    .tree-group { margin-bottom: 10px; }
+    .tree-dir {
+      font-weight: 700;
+      color: var(--accent);
+      padding: 4px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tree-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 5px 8px 5px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .tree-item:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .tree-item.selected {
+      background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .tree-loc {
+      font-size: 11px;
+      color: var(--text-subtle);
+    }
+
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .module-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+      cursor: pointer;
+      transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+    }
+
+    .module-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .module-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .module-card.hidden { display: none; }
+
+    .module-title {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      margin: 8px 0 4px;
+      word-break: break-word;
+    }
+
+    .module-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .module-meta {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--text-subtle);
+    }
+
+    .detail-banner {
+      margin-top: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .detail-banner h4 {
+      margin: 0 0 6px;
+      font-family: var(--mono);
+      font-size: 14px;
+    }
+
+    .detail-banner p {
+      margin: 0 0 8px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .detail-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Special Security Section */
+    .security-banner {
+      border: 1px solid color-mix(in srgb, var(--emerald) 35%, var(--border));
+      background: linear-gradient(135deg, color-mix(in srgb, var(--emerald-soft) 70%, var(--surface)), var(--surface));
+      border-radius: 22px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Interactive Stepper for Sync Sequence */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin: 18px 0 14px;
+    }
+
+    .step-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .step-btn .step-num {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+
+    .step-btn .step-title {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .step-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .step-btn.active .step-num { color: rgba(255, 255, 255, 0.85); }
+
+    .step-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .step-panel { grid-template-columns: 1fr; }
+    }
+
+    .step-panel h3 { margin: 0 0 8px; font-size: 17px; }
+    .step-panel ul { margin: 8px 0 0; padding-left: 18px; color: var(--text-muted); font-size: 13.5px; }
+    .step-panel li { margin-bottom: 5px; }
+
+    /* SVG Diagram Container */
+    .diagram-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      overflow-x: auto;
+      box-shadow: var(--shadow);
+    }
+
+    .diagram-wrap svg {
+      display: block;
+      width: 100%;
+      min-width: 760px;
+      height: auto;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-subtle);
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .defense-card h4 {
+      margin: 10px 0 6px;
+      font-size: 15px;
+    }
+
+    .defense-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .defense-file {
+      margin-top: 10px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text-subtle);
+    }
+
+    .footer {
+      margin-top: 56px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-subtle);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">V</span>
+        <span>Vitals Tracker — Architecture &amp; Sync Security</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#overview">Overview</a>
+        <a href="#layers">Architecture Layers</a>
+        <a href="#organization">Project Files</a>
+        <a href="#secure-sync" class="highlight">Secure Google Sheets Sync</a>
+        <a href="#pairing">QR Pairing</a>
+        <a href="#schema">Data Schema &amp; CI</a>
+      </nav>
+      <button class="theme-btn" id="themeToggle" type="button">Toggle Theme</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero / Overview -->
+    <div class="hero" id="overview">
+      <span class="eyebrow">Local-First PWA • React + Dexie + Google Apps Script</span>
+      <h1>How <code>vitals-tracker</code> Is Organized</h1>
+      <p>
+        <strong>Vitals</strong> is a privacy-preserving, offline-capable Progressive Web App for tracking blood pressure and weight.
+        The static frontend runs entirely in the user's browser (hosted on GitHub Pages), persists readings locally in
+        <strong>IndexedDB</strong> via Dexie, and synchronizes bidirectionally with a user-owned private
+        <strong>Google Sheet</strong> through an authenticated Google Apps Script Web App endpoint.
+      </p>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Frontend Stack</div>
+          <div class="kpi-val">React 18 + TS</div>
+          <div class="kpi-sub">Vite 6 • Tailwind CSS v4 • Chart.js 4</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Local Storage</div>
+          <div class="kpi-val">IndexedDB</div>
+          <div class="kpi-sub">Dexie 4 (<code>VitalsTrackerDB</code>) + Workbox PWA</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Sync Backend</div>
+          <div class="kpi-val">Apps Script</div>
+          <div class="kpi-sub"><code>apps-script/Code.gs</code> (326 lines, <code>@OnlyCurrentDoc</code>)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Source Footprint</div>
+          <div class="kpi-val">24 Key Files</div>
+          <div class="kpi-sub">6,205 lines across <code>src/</code> &amp; <code>apps-script/</code></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Sync Auth</div>
+          <div class="kpi-val">192-bit Key</div>
+          <div class="kpi-sub">48-char hex key • Constant-time check</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Architecture Layers Diagram -->
+    <section id="layers">
+      <div class="section-head">
+        <div>
+          <h2>System Architecture &amp; Trust Boundaries</h2>
+          <p>
+            Static code is served publicly from GitHub Pages, while all personal health data and sync credentials remain strictly
+            inside your browser's IndexedDB and your private Google Sheet.
+          </p>
+        </div>
+      </div>
+
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 1040 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vitals Tracker layered architecture and trust boundaries">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7" />
+            </marker>
+            <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+            </marker>
+          </defs>
+
+          <!-- Zone 1: GitHub Pages -->
+          <rect x="16" y="20" width="215" height="390" rx="16" fill="rgba(100,116,139,0.08)" stroke="#94a3b8" stroke-dasharray="6 4" />
+          <text x="32" y="46" font-size="12" font-weight="700" fill="#64748b">PUBLIC STATIC HOST</text>
+          <text x="32" y="64" font-size="15" font-weight="800" fill="currentColor">GitHub Pages</text>
+
+          <rect x="32" y="88" width="183" height="84" rx="12" fill="var(--surface)" stroke="var(--border-strong)" />
+          <text x="46" y="112" font-size="13" font-weight="700" fill="currentColor">dist/ Bundle</text>
+          <text x="46" y="131" font-size="11.5" fill="#64748b">index.html + CSP meta</text>
+          <text x="46" y="148" font-size="11.5" fill="#64748b">sw.js (Workbox offline)</text>
+          <text x="46" y="164" font-size="11.5" fill="#64748b">Zero user secrets stored</text>
+
+          <rect x="32" y="192" width="183" height="92" rx="12" fill="var(--surface)" stroke="var(--border-strong)" />
+          <text x="46" y="216" font-size="13" font-weight="700" fill="currentColor">GitHub Actions CI</text>
+          <text x="46" y="235" font-size="11.5" fill="#64748b">.github/workflows/deploy.yml</text>
+          <text x="46" y="252" font-size="11.5" fill="#64748b">tsc -b &amp;&amp; vite build</text>
+          <text x="46" y="269" font-size="11.5" fill="#64748b">No secrets in Git history</text>
+
+          <rect x="32" y="304" width="183" height="86" rx="12" fill="var(--rose-soft)" stroke="#e11d48" />
+          <text x="46" y="328" font-size="12.5" font-weight="700" fill="#e11d48">.gitignore Safeguards</text>
+          <text x="46" y="347" font-size="11.5" fill="currentColor">Blocks *.csv, .env*</text>
+          <text x="46" y="364" font-size="11.5" fill="currentColor">vitals-backup*.json</text>
+          <text x="46" y="380" font-size="11.5" fill="currentColor">.clasp.json</text>
+
+          <!-- Zone 2: User Browser / PWA -->
+          <rect x="260" y="20" width="440" height="390" rx="16" fill="rgba(2,132,199,0.07)" stroke="#0284c7" stroke-width="1.5" />
+          <text x="278" y="46" font-size="12" font-weight="700" fill="#0284c7">USER DEVICE TRUST BOUNDARY (BROWSER / PWA)</text>
+          <text x="278" y="64" font-size="15" font-weight="800" fill="currentColor">Client Application (src/)</text>
+
+          <!-- UI Views -->
+          <rect x="278" y="84" width="404" height="74" rx="12" fill="var(--surface)" stroke="var(--border-strong)" />
+          <text x="294" y="106" font-size="13" font-weight="700" fill="currentColor">UI Views &amp; Modals (src/App.tsx + src/components/)</text>
+          <text x="294" y="125" font-size="11.5" fill="#64748b">DashboardView • ChartsView • HistoryView • ReportView • SettingsView</text>
+          <text x="294" y="143" font-size="11.5" fill="#64748b">Layout (Sync Pill) • LogModal • CsvImportModal • QR Pairing Confirmation</text>
+
+          <!-- State Hooks -->
+          <rect x="278" y="176" width="194" height="104" rx="12" fill="var(--surface)" stroke="var(--border-strong)" />
+          <text x="292" y="198" font-size="13" font-weight="700" fill="currentColor">Hooks &amp; Local DB</text>
+          <text x="292" y="217" font-size="11.5" fill="#64748b">useVitals.ts (useLiveQuery)</text>
+          <text x="292" y="234" font-size="11.5" fill="#64748b">1200ms debounced auto-sync</text>
+          <text x="292" y="251" font-size="11.5" fill="#64748b">db.ts → VitalsTrackerDB</text>
+          <text x="292" y="268" font-size="11.5" fill="#64748b">(bloodPressure, weight, settings)</text>
+
+          <!-- Domain Libs -->
+          <rect x="488" y="176" width="194" height="104" rx="12" fill="var(--surface)" stroke="var(--border-strong)" />
+          <text x="502" y="198" font-size="13" font-weight="700" fill="currentColor">Domain Libraries</text>
+          <text x="502" y="217" font-size="11.5" fill="#64748b">sync.ts (LWW + fetch POST)</text>
+          <text x="502" y="234" font-size="11.5" fill="#64748b">pairing.ts (URL &amp; key checks)</text>
+          <text x="502" y="251" font-size="11.5" fill="#64748b">analytics.ts (AHA/ACC zones)</text>
+          <text x="502" y="268" font-size="11.5" fill="#64748b">csv.ts (sanitizeSpreadsheetCell)</text>
+
+          <!-- CSP & Fragment Guard -->
+          <rect x="278" y="298" width="404" height="92" rx="12" fill="var(--emerald-soft)" stroke="#059669" />
+          <text x="294" y="320" font-size="13" font-weight="700" fill="#059669">Browser Enforcement (CSP + Origin Isolation)</text>
+          <text x="294" y="339" font-size="11.5" fill="currentColor">connect-src 'self' https://script.google.com https://script.googleusercontent.com</text>
+          <text x="294" y="357" font-size="11.5" fill="currentColor">script-src 'self' • object-src 'none' • form-action 'none'</text>
+          <text x="294" y="375" font-size="11.5" fill="currentColor">QR #pair=... fragment never leaves browser; stripped via history.replaceState()</text>
+
+          <!-- Zone 3: Google Cloud / User's Private Google Account -->
+          <rect x="730" y="20" width="294" height="390" rx="16" fill="rgba(5,150,105,0.08)" stroke="#059669" stroke-width="1.5" />
+          <text x="748" y="46" font-size="12" font-weight="700" fill="#059669">USER GOOGLE ACCOUNT</text>
+          <text x="748" y="64" font-size="15" font-weight="800" fill="currentColor">Apps Script &amp; Sheet</text>
+
+          <rect x="748" y="88" width="258" height="148" rx="12" fill="var(--surface)" stroke="var(--border-strong)" />
+          <text x="764" y="112" font-size="13" font-weight="700" fill="currentColor">apps-script/Code.gs</text>
+          <text x="764" y="131" font-size="11.5" fill="#64748b">@OnlyCurrentDoc scope</text>
+          <text x="764" y="148" font-size="11.5" fill="#64748b">SYNC_KEY in Script Properties</text>
+          <text x="764" y="165" font-size="11.5" fill="#64748b">constantTimeEquals() verify</text>
+          <text x="764" y="182" font-size="11.5" fill="#64748b">LockService.getScriptLock()</text>
+          <text x="764" y="199" font-size="11.5" fill="#64748b">mergeByLww() + sanitizeSheetCell()</text>
+          <text x="764" y="216" font-size="11.5" fill="#64748b">Execute as: Me (/exec endpoint)</text>
+
+          <rect x="748" y="256" width="258" height="134" rx="12" fill="var(--surface)" stroke="var(--border-strong)" />
+          <text x="764" y="280" font-size="13" font-weight="700" fill="currentColor">Private Google Sheet</text>
+          <text x="764" y="302" font-size="11.5" fill="#64748b">Tab 1: BloodPressure (9 cols)</text>
+          <text x="764" y="321" font-size="11.5" fill="#64748b">Tab 2: Weight (7 cols)</text>
+          <text x="764" y="340" font-size="11.5" fill="#64748b">Tab 3: Meta (goal, tags, name)</text>
+          <text x="764" y="362" font-size="11.5" fill="#059669" font-weight="700">Only accessible by owner + script</text>
+
+          <!-- Arrows -->
+          <line x1="215" y1="128" x2="276" y2="128" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow)" />
+          <text x="223" y="119" font-size="10.5" font-weight="700" fill="#0284c7">HTTPS</text>
+
+          <line x1="682" y1="215" x2="746" y2="160" stroke="#059669" stroke-width="2.2" marker-end="url(#arrowGreen)" marker-start="url(#arrowGreen)" />
+          <text x="688" y="168" font-size="10.5" font-weight="700" fill="#059669">POST</text>
+          <text x="684" y="182" font-size="10.5" font-weight="700" fill="#059669">JSON</text>
+
+          <line x1="877" y1="236" x2="877" y2="254" stroke="#059669" stroke-width="2" marker-end="url(#arrowGreen)" marker-start="url(#arrowGreen)" />
+        </svg>
+      </div>
+    </section>
+
+    <!-- Interactive Project Organization Explorer -->
+    <section id="organization">
+      <div class="section-head">
+        <div>
+          <h2>Project Organization &amp; Module Explorer</h2>
+          <p>
+            Filter by architectural layer or click any file in the directory tree to inspect its exact role, line count, and exports.
+          </p>
+        </div>
+      </div>
+
+      <div class="filter-bar" id="layerFilters">
+        <button class="filter-btn active" data-layer="all" type="button">All Layers (24 files)</button>
+        <button class="filter-btn" data-layer="ui" type="button">UI &amp; Views (<code>src/components/</code>)</button>
+        <button class="filter-btn" data-layer="state" type="button">State &amp; IndexedDB (<code>hooks/</code>, <code>db/</code>, <code>types/</code>)</button>
+        <button class="filter-btn" data-layer="lib" type="button">Domain &amp; Sync Libs (<code>src/lib/</code>)</button>
+        <button class="filter-btn" data-layer="backend" type="button">Apps Script &amp; Docs</button>
+        <button class="filter-btn" data-layer="infra" type="button">Build, PWA &amp; CI/CD</button>
+      </div>
+
+      <div class="explorer-split">
+        <!-- File Tree -->
+        <div class="tree-box" id="fileTree"></div>
+
+        <!-- Cards + Detail -->
+        <div>
+          <div class="module-grid" id="moduleGrid"></div>
+          <div class="detail-banner" id="moduleDetail">
+            <h4>Select any file or card above</h4>
+            <p>Click a module in the tree or grid to view its responsibilities, key symbols, and security relevance.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SPECIAL SECTION: Secure Google Sheets Sync -->
+    <section id="secure-sync">
+      <div class="security-banner">
+        <span class="eyebrow" style="color: var(--emerald); background: var(--emerald-soft);">Special Focus • Security Architecture</span>
+        <h2 style="margin: 12px 0 8px; font-size: 26px; letter-spacing: -0.02em;">
+          How Google Sheets Synchronization Works Securely
+        </h2>
+        <p style="margin: 0; color: var(--text-muted); max-width: 82ch;">
+          Because a static GitHub Pages app has no backend server of its own, Vitals turns the user's own Google Sheet into a
+          private personal cloud backend using <code>apps-script/Code.gs</code>. Even though Google Apps Script requires
+          deploying the Web App with <em>"Who has access: Anyone"</em> so the browser can make cross-origin requests,
+          <strong>every request is gated and hardened across 8 independent security layers</strong>.
+        </p>
+
+        <!-- Interactive 6-Step Sync Sequence -->
+        <h3 style="margin: 24px 0 4px; font-size: 17px;">Interactive Sync Lifecycle (Step-by-Step)</h3>
+        <p style="margin: 0; font-size: 13.5px; color: var(--text-muted);">
+          Click each stage below to trace how a reading moves from IndexedDB to your Google Sheet and back to other devices.
+        </p>
+
+        <div class="stepper" id="syncStepper"></div>
+        <div class="step-panel" id="syncStepPanel"></div>
+      </div>
+
+      <!-- 8-Layer Security Defense Matrix -->
+      <div style="margin-top: 26px;">
+        <h3 style="margin: 0 0 14px; font-size: 19px;">8-Layer Security Defense Matrix</h3>
+        <div class="grid-3">
+          <div class="card defense-card">
+            <span class="pill pill-green">1. Least Privilege</span>
+            <h4><code>@OnlyCurrentDoc</code> Scope</h4>
+            <p>
+              <code>Code.gs</code> begins with the <code>@OnlyCurrentDoc</code> JSDoc pragma. When authorizing the script,
+              Google restricts OAuth access strictly to that single spreadsheet—never your broader Google Drive.
+            </p>
+            <div class="defense-file">apps-script/Code.gs:1-2</div>
+          </div>
+
+          <div class="card defense-card">
+            <span class="pill pill-green">2. Cryptographic Key</span>
+            <h4>192-bit Key + Constant-Time Check</h4>
+            <p>
+              <code>generateRandomSyncKey()</code> uses <code>crypto.getRandomValues(new Uint8Array(24))</code> (48 hex chars)
+              and fails closed if Web Crypto is missing. Both client and server reject keys &lt; 32 chars, and
+              <code>constantTimeEquals()</code> XORs all characters to prevent timing side-channels.
+            </p>
+            <div class="defense-file">src/lib/pairing.ts:96-103 • Code.gs:21,51-60</div>
+          </div>
+
+          <div class="card defense-card">
+            <span class="pill pill-blue">3. Server-Side Secret</span>
+            <h4>Apps Script <code>Script Properties</code></h4>
+            <p>
+              The expected <code>SYNC_KEY</code> is stored in <code>PropertiesService.getScriptProperties()</code> rather than
+              hardcoded in <code>Code.gs</code>, so the script source itself stays safe to copy or inspect.
+            </p>
+            <div class="defense-file">apps-script/Code.gs:228-245</div>
+          </div>
+
+          <div class="card defense-card">
+            <span class="pill pill-blue">4. URL Allowlisting</span>
+            <h4>Strict <code>script.google.com/.../exec</code> Check</h4>
+            <p>
+              <code>isValidAppsScriptUrl()</code> requires <code>https:</code>, exact hostname <code>script.google.com</code>,
+              no embedded credentials/query/hash, and path matching <code>/macros/(u/N/)?s/.../exec</code>—blocking
+              arbitrary exfiltration endpoints and <code>/dev</code> links.
+            </p>
+            <div class="defense-file">src/lib/pairing.ts:8-26</div>
+          </div>
+
+          <div class="card defense-card">
+            <span class="pill pill-violet">5. Browser Sandbox</span>
+            <h4>Production Content Security Policy</h4>
+            <p>
+              At build time, <code>cspMetaPlugin()</code> injects a CSP locking <code>connect-src</code> to
+              <code>'self'</code>, <code>https://script.google.com</code>, and <code>https://script.googleusercontent.com</code>,
+              with <code>script-src 'self'</code>, <code>object-src 'none'</code>, and <code>form-action 'none'</code>.
+            </p>
+            <div class="defense-file">vite.config.ts:6-35</div>
+          </div>
+
+          <div class="card defense-card">
+            <span class="pill pill-amber">6. CORS Without Preflight</span>
+            <h4>Simple <code>text/plain</code> POST + Redirect</h4>
+            <p>
+              Apps Script does not answer HTTP <code>OPTIONS</code> preflights and issues a 302 redirect to
+              <code>script.googleusercontent.com</code>. Sending <code>Content-Type: text/plain;charset=utf-8</code> keeps the
+              request CORS-simple while <code>doPost</code> parses JSON and enforces <code>SYNC_KEY</code>.
+            </p>
+            <div class="defense-file">src/lib/sync.ts:52-58,117-122</div>
+          </div>
+
+          <div class="card defense-card">
+            <span class="pill pill-rose">7. Concurrency &amp; Tombstones</span>
+            <h4><code>LockService</code> + Atomic LWW Merge</h4>
+            <p>
+              <code>LockService.getScriptLock().waitLock(15000)</code> serializes concurrent writes on the Sheet. Records use
+              UUIDs, <code>updatedAt</code> timestamps, and <code>deleted: true</code> tombstones; client writes happen inside
+              an atomic Dexie <code>rw</code> transaction.
+            </p>
+            <div class="defense-file">Code.gs:173-191,262-263 • sync.ts:28-41,139-210</div>
+          </div>
+
+          <div class="card defense-card">
+            <span class="pill pill-rose">8. Injection &amp; Repo Hygiene</span>
+            <h4>Formula Neutralization &amp; Zero Secrets in Git</h4>
+            <p>
+              <code>sanitizeSheetCell()</code> and <code>sanitizeSpreadsheetCell()</code> prefix leading <code>=</code>,
+              <code>+</code>, <code>-</code>, <code>@</code>, tab, or CR with <code>'</code> so notes/tags cannot run formulas.
+              <code>.gitignore</code> blocks CSVs, JSON backups, <code>.env*</code>, and <code>.clasp.json</code>.
+            </p>
+            <div class="defense-file">Code.gs:99-102 • csv.ts:247-249 • .gitignore</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Threat & Mitigation Table -->
+      <div style="margin-top: 24px;">
+        <h3 style="margin: 0 0 12px; font-size: 18px;">Threat Model: What Could Go Wrong &amp; How Vitals Mitigates It</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Risk / Attack Vector</th>
+                <th>Mitigation Implemented in Code</th>
+                <th>Key Rotation / Recovery</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Public <code>Anyone</code> Apps Script URL discovered</strong></td>
+                <td><code>doPost()</code> immediately validates <code>payload.syncKey</code> via <code>constantTimeEquals()</code> before touching any spreadsheet data or acquiring locks. <code>doGet()</code> returns only a static health JSON banner without reading the Sheet.</td>
+                <td>Generate a new 48-char key in Settings, update <code>SYNC_KEY</code> in Script Properties, and optionally create a new deployment &amp; archive the old one.</td>
+              </tr>
+              <tr>
+                <td><strong>Malicious QR code / pairing link hijacking sync target</strong></td>
+                <td><code>decodePairingCode()</code> rejects any URL not matching <code>isValidAppsScriptUrl()</code> or key &lt; 32 chars. Even valid payloads pause in <code>pendingPairing</code> and display a modal showing the exact target URL requiring explicit user confirmation.</td>
+                <td>Click <strong>Cancel</strong> on the confirmation dialog; existing local configuration remains untouched.</td>
+              </tr>
+              <tr>
+                <td><strong>Key leaked in web server access logs or browser history</strong></td>
+                <td>Pairing payloads live in the URL hash (<code>#pair=...</code>), which browsers never send in HTTP requests to GitHub Pages. On mount, <code>useVitals.ts</code> immediately strips the hash using <code>window.history.replaceState()</code>, and the QR UI auto-hides after 60 seconds.</td>
+                <td>Rotate <code>SYNC_KEY</code> in Script Properties and re-pair devices if a QR code or link is ever exposed.</td>
+              </tr>
+              <tr>
+                <td><strong>Spreadsheet formula injection via notes/tags or CSV export</strong></td>
+                <td>Both Apps Script (<code>sanitizeSheetCell</code>) and CSV export (<code>sanitizeSpreadsheetCell</code>) escape leading <code>= + - @ \t \r</code> characters with a single quote <code>'</code>.</td>
+                <td>Covered by unit tests in <code>src/lib/__tests__/vitals.test.ts</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Simultaneous edits from phone &amp; desktop overwriting data</strong></td>
+                <td>Server acquires a 15-second <code>ScriptLock</code>; both sides merge per-record using <code>updatedAt</code> Last-Write-Wins and preserve <code>deleted</code> tombstones.</td>
+                <td>Offline edits queue with <code>synced: false</code> and flush automatically on the <code>online</code> event.</td>
+              </tr>
+              <tr>
+                <td><strong>Shared GitHub Pages origin risk</strong></td>
+                <td>All repositories under <code>&lt;user&gt;.github.io</code> share the same origin (and thus IndexedDB scope). Documented in <code>docs/SETUP.md</code> with advice to avoid hosting untrusted sites on the same GitHub Pages account or to use a custom subdomain.</td>
+                <td>Use a dedicated GitHub account or custom domain for complete origin isolation.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- QR Device Pairing Flow -->
+    <section id="pairing">
+      <div class="section-head">
+        <div>
+          <h2>Zero-Server Device Pairing Flow (<code>#pair=...</code>)</h2>
+          <p>
+            Desktop and mobile devices pair in one scan without passing credentials through GitHub Pages servers or requiring a login backend.
+          </p>
+        </div>
+      </div>
+
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 1000 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR pairing flow from desktop to phone">
+          <defs>
+            <marker id="arrowP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed" />
+            </marker>
+          </defs>
+
+          <rect x="16" y="24" width="215" height="170" rx="14" fill="var(--surface)" stroke="var(--border-strong)" />
+          <text x="32" y="50" font-size="12" font-weight="800" fill="#7c3aed">1. DESKTOP (SettingsView)</text>
+          <text x="32" y="74" font-size="12" fill="currentColor">encodePairingCode({u, k})</text>
+          <text x="32" y="94" font-size="11.5" fill="#64748b">URL-safe base64 JSON in</text>
+          <text x="32" y="112" font-size="11.5" fill="#64748b">hash fragment: #pair=...</text>
+          <text x="32" y="134" font-size="11.5" fill="#64748b">Rendered via qrcode lib;</text>
+          <text x="32" y="152" font-size="11.5" fill="#e11d48" font-weight="700">Auto-hides after 60s</text>
+
+          <rect x="268" y="24" width="220" height="170" rx="14" fill="var(--surface)" stroke="var(--border-strong)" />
+          <text x="284" y="50" font-size="12" font-weight="800" fill="#7c3aed">2. PHONE CAMERA → LOAD</text>
+          <text x="284" y="74" font-size="12" fill="currentColor">Browser requests static HTML</text>
+          <text x="284" y="94" font-size="11.5" fill="#059669" font-weight="700">#pair=... NEVER sent to GitHub</text>
+          <text x="284" y="116" font-size="11.5" fill="#64748b">useVitals() reads window.location.hash</text>
+          <text x="284" y="136" font-size="11.5" fill="#64748b">Immediately clears URL bar via</text>
+          <text x="284" y="154" font-size="11.5" fill="currentColor">history.replaceState()</text>
+
+          <rect x="524" y="24" width="220" height="170" rx="14" fill="var(--surface)" stroke="var(--border-strong)" />
+          <text x="540" y="50" font-size="12" font-weight="800" fill="#7c3aed">3. VALIDATE &amp; PROMPT</text>
+          <text x="540" y="74" font-size="12" fill="currentColor">decodePairingCode() checks:</text>
+          <text x="540" y="94" font-size="11.5" fill="#64748b">• https://script.google.com/.../exec</text>
+          <text x="540" y="112" font-size="11.5" fill="#64748b">• syncKey length ≥ 32</text>
+          <text x="540" y="134" font-size="11.5" fill="#64748b">App.tsx shows modal with URL</text>
+          <text x="540" y="152" font-size="11.5" fill="#d97706" font-weight="700">Requires Confirm &amp; Pair click</text>
+
+          <rect x="780" y="24" width="204" height="170" rx="14" fill="var(--emerald-soft)" stroke="#059669" />
+          <text x="796" y="50" font-size="12" font-weight="800" fill="#059669">4. SAVE &amp; HYDRATE</text>
+          <text x="796" y="74" font-size="12" fill="currentColor">confirmPendingPairing()</text>
+          <text x="796" y="96" font-size="11.5" fill="currentColor">Saves syncUrl, syncKey,</text>
+          <text x="796" y="114" font-size="11.5" fill="currentColor">autoSync: true to IndexedDB</text>
+          <text x="796" y="136" font-size="11.5" fill="currentColor">Calls syncNow(false) to pull</text>
+          <text x="796" y="154" font-size="11.5" fill="#059669" font-weight="700">all BP, Weight &amp; Meta</text>
+
+          <line x1="231" y1="109" x2="264" y2="109" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrowP)" />
+          <line x1="488" y1="109" x2="520" y2="109" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrowP)" />
+          <line x1="744" y1="109" x2="776" y2="109" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrowP)" />
+        </svg>
+      </div>
+    </section>
+
+    <!-- Data Schema & Build Pipeline -->
+    <section id="schema">
+      <div class="section-head">
+        <div>
+          <h2>Storage Schema &amp; Build / Deployment Pipeline</h2>
+          <p>
+            Local Dexie tables map 1-to-1 to the Google Sheet tabs managed by <code>apps-script/Code.gs</code>, while Vite and GitHub Actions
+            handle TypeScript checks, chunking, CSP injection, and PWA precaching.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="pill pill-blue">IndexedDB + Google Sheet Schema</span>
+          <h3 style="margin: 10px 0 12px; font-size: 18px;">Synchronized Data Tables</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Store / Sheet Tab</th>
+                  <th>Columns / Fields</th>
+                  <th>Sync &amp; Merge Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>bloodPressure</code><br/><small>Sheet: <code>BloodPressure</code></small></td>
+                  <td><code>id</code>, <code>timestamp</code>, <code>systolic</code>, <code>diastolic</code>, <code>pulse</code>, <code>tags</code>, <code>notes</code>, <code>updatedAt</code>, <code>deleted</code> (+ local <code>synced</code>)</td>
+                  <td>Sorted newest-first on Sheet write; tags stored as comma-separated string in Sheet and string array locally.</td>
+                </tr>
+                <tr>
+                  <td><code>weight</code><br/><small>Sheet: <code>Weight</code></small></td>
+                  <td><code>id</code>, <code>timestamp</code>, <code>weightLbs</code>, <code>bodyFatPct</code>, <code>notes</code>, <code>updatedAt</code>, <code>deleted</code> (+ local <code>synced</code>)</td>
+                  <td>Rounded to 0.1 lb / 0.1% locally; empty <code>bodyFatPct</code> maps to <code>null</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>settings</code><br/><small>Sheet: <code>Meta</code></small></td>
+                  <td>Local: <code>goalWeightLbs</code>, <code>customTags</code>, <code>patientName</code>, <code>syncUrl</code>, <code>syncKey</code>, <code>autoSync</code>, <code>lastSyncedAt</code>, <code>theme</code></td>
+                  <td>Only <code>goalWeightLbs</code>, <code>customTags</code>, and <code>patientName</code> sync to <code>Meta</code>. Credentials &amp; theme stay strictly local.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="pill pill-violet">CI/CD &amp; PWA Packaging</span>
+          <h3 style="margin: 10px 0 12px; font-size: 18px;">Build &amp; Deployment Pipeline</h3>
+          <ol style="margin: 0; padding-left: 20px; color: var(--text-muted); font-size: 13.5px; line-height: 1.7;">
+            <li><strong>Unit Verification:</strong> <code>npm test</code> runs Vitest (<code>src/lib/__tests__/vitals.test.ts</code>) covering AHA zones, analytics, CSV sanitization, pairing URL/key validation, and LWW merge.</li>
+            <li><strong>Type-Check &amp; Bundle:</strong> <code>npm run build</code> executes <code>tsc -b &amp;&amp; vite build</code> with <code>base: './'</code> for portable subpath hosting.</li>
+            <li><strong>Chunk Splitting:</strong> Separates <code>charts</code> (Chart.js + date-fns) and <code>vendor</code> (React, Dexie, PapaParse, QRCode) from app code.</li>
+            <li><strong>CSP &amp; Service Worker:</strong> <code>cspMetaPlugin()</code> prepends the production CSP meta tag into <code>dist/index.html</code>; <code>VitePWA</code> generates <code>sw.js</code> + <code>manifest.webmanifest</code> precaching <code>js,css,html,ico,png,svg,woff2</code>.</li>
+            <li><strong>GitHub Pages Deploy:</strong> <code>.github/workflows/deploy.yml</code> runs on push to <code>main</code> (Node 22, <code>npm ci</code>, <code>npm run build</code>) and deploys <code>./dist</code> via <code>actions/deploy-pages@v4</code>.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Generated from live repository inspection of <code>/home/klasc/Projects/vitals-tracker</code></span>
+      <span>See <a href="SETUP.md" style="color: var(--accent); text-decoration: none; font-weight: 600;">docs/SETUP.md</a> for setup &amp; key-rotation instructions</span>
+    </footer>
+  </main>
+
+  <script>
+    // Theme persistence
+    const root = document.documentElement;
+    const savedTheme = localStorage.getItem('vitals-arch-theme');
+    if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      root.classList.add('dark');
+    }
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      root.classList.toggle('dark');
+      localStorage.setItem('vitals-arch-theme', root.classList.contains('dark') ? 'dark' : 'light');
+    });
+
+    // Verified repository file catalog
+    const MODULES = [
+      // UI Layer
+      {
+        path: 'src/App.tsx',
+        dir: 'src/',
+        layer: 'ui',
+        loc: 239,
+        badge: 'UI Root',
+        badgeClass: 'pill-rose',
+        summary: 'Top-level application shell routing the 5 tabs, managing Log/CSV modals, and rendering the Confirm Device Pairing dialog.',
+        exports: ['App'],
+        security: 'Never applies QR pairing credentials silently; displays target syncUrl and warns before overwriting an existing config.'
+      },
+      {
+        path: 'src/components/Layout.tsx',
+        dir: 'src/components/',
+        layer: 'ui',
+        loc: 275,
+        badge: 'Shell',
+        badgeClass: 'pill-rose',
+        summary: 'Responsive mobile/desktop navigation frame, theme toggle, primary Log button, toast banner, and live Sync Status Pill.',
+        exports: ['Layout'],
+        security: 'Visualizes unconfigured, syncing, offline (with pending count), error, and synced states.'
+      },
+      {
+        path: 'src/components/DashboardView.tsx',
+        dir: 'src/components/',
+        layer: 'ui',
+        loc: 526,
+        badge: 'View',
+        badgeClass: 'pill-rose',
+        summary: 'Landing overview showing latest BP & weight cards, AHA category badges, quick actions, and trend previews.',
+        exports: ['DashboardView'],
+        security: 'Operates purely on local Dexie data.'
+      },
+      {
+        path: 'src/components/ChartsView.tsx',
+        dir: 'src/components/',
+        layer: 'ui',
+        loc: 861,
+        badge: 'Analytics UI',
+        badgeClass: 'pill-rose',
+        summary: 'Interactive Chart.js visualizations: BP trend with AHA zone bands, 7-day rolling averages, AM/PM breakdown, tag impact, and weight-BP correlation.',
+        exports: ['ChartsView'],
+        security: 'Renders locally in canvas without external chart APIs.'
+      },
+      {
+        path: 'src/components/HistoryView.tsx',
+        dir: 'src/components/',
+        layer: 'ui',
+        loc: 330,
+        badge: 'View',
+        badgeClass: 'pill-rose',
+        summary: 'Searchable and filterable table of blood pressure and weight entries with edit, soft-delete, and CSV import triggers.',
+        exports: ['HistoryView'],
+        security: 'Deletions write soft-delete tombstones (deleted: true) so sync removes entries across devices.'
+      },
+      {
+        path: 'src/components/ReportView.tsx',
+        dir: 'src/components/',
+        layer: 'ui',
+        loc: 425,
+        badge: 'Clinical PDF',
+        badgeClass: 'pill-rose',
+        summary: 'Light-themed printable / Save-as-PDF clinical summary featuring averages, AHA zone distribution, and reading logs.',
+        exports: ['ReportView'],
+        security: 'Generated locally via browser print API.'
+      },
+      {
+        path: 'src/components/LogModal.tsx',
+        dir: 'src/components/',
+        layer: 'ui',
+        loc: 505,
+        badge: 'Modal',
+        badgeClass: 'pill-rose',
+        summary: 'Fast mobile-first entry & edit modal for Blood Pressure (systolic, diastolic, pulse, tags, notes) and Weight (lbs, body fat %, notes).',
+        exports: ['LogModal', 'LogModalMode'],
+        security: 'Sanitizes numeric inputs and records ISO UTC timestamps.'
+      },
+      {
+        path: 'src/components/CsvImportModal.tsx',
+        dir: 'src/components/',
+        layer: 'ui',
+        loc: 343,
+        badge: 'Modal',
+        badgeClass: 'pill-rose',
+        summary: 'Guided CSV importer for MyFitnessPal and Google Forms/Sheets exports with column mapping and duplicate preview.',
+        exports: ['CsvImportModal'],
+        security: 'Parses files strictly client-side via PapaParse; nothing is uploaded until synced.'
+      },
+      {
+        path: 'src/components/SettingsView.tsx',
+        dir: 'src/components/',
+        layer: 'ui',
+        loc: 877,
+        badge: 'Sync & Pairing UI',
+        badgeClass: 'pill-rose',
+        summary: 'Manages goals, custom tags, embedded Code.gs setup guide, key generation, Test Connection, Sync Now, QR pairing, and CSV/JSON backups.',
+        exports: ['SettingsView'],
+        security: 'Bundles apps-script/Code.gs via Vite ?raw import; auto-hides QR codes after 60s; masks key input by default.'
+      },
+
+      // State & DB Layer
+      {
+        path: 'src/hooks/useVitals.ts',
+        dir: 'src/hooks/',
+        layer: 'state',
+        loc: 333,
+        badge: 'State Hook',
+        badgeClass: 'pill-blue',
+        summary: 'Central reactive state hook wrapping Dexie useLiveQuery, CRUD mutations, 1200ms debounced auto-sync, online/offline events, and #pair= handling.',
+        exports: ['useVitals', 'BpInput', 'WeightInput'],
+        security: 'Strips #pair= token from URL bar via window.history.replaceState() and gates pairing on user confirmation.'
+      },
+      {
+        path: 'src/hooks/useTheme.ts',
+        dir: 'src/hooks/',
+        layer: 'state',
+        loc: 24,
+        badge: 'Hook',
+        badgeClass: 'pill-blue',
+        summary: 'Applies system, light, or dark theme class and listens to prefers-color-scheme changes.',
+        exports: ['useTheme'],
+        security: 'UI-only preference stored locally.'
+      },
+      {
+        path: 'src/db/db.ts',
+        dir: 'src/db/',
+        layer: 'state',
+        loc: 55,
+        badge: 'IndexedDB',
+        badgeClass: 'pill-blue',
+        summary: 'Defines VitalsDatabase (VitalsTrackerDB v1) with bloodPressure, weight, and settings stores plus crypto UUID generator.',
+        exports: ['db', 'createId', 'getOrInitSettings', 'updateSettings'],
+        security: 'Stores syncUrl, syncKey, and readings exclusively in the browser origin IndexedDB.'
+      },
+      {
+        path: 'src/types/vitals.ts',
+        dir: 'src/types/',
+        layer: 'state',
+        loc: 66,
+        badge: 'Types',
+        badgeClass: 'pill-blue',
+        summary: 'Canonical TypeScript interfaces for BloodPressureEntry, WeightEntry, AppSettings, AhaCategory, SyncState, and DEFAULT_TAGS.',
+        exports: ['BloodPressureEntry', 'WeightEntry', 'AppSettings', 'DEFAULT_TAGS', 'DEFAULT_SETTINGS'],
+        security: 'Includes updatedAt, deleted, and synced fields needed for LWW conflict resolution.'
+      },
+
+      // Domain Libraries
+      {
+        path: 'src/lib/sync.ts',
+        dir: 'src/lib/',
+        layer: 'lib',
+        loc: 244,
+        badge: 'Sync Client',
+        badgeClass: 'pill-green',
+        summary: 'Implements testSyncConnection(), syncWithGoogleSheets(), and mergeRecordLww() for bidirectional Google Sheets sync.',
+        exports: ['syncWithGoogleSheets', 'testSyncConnection', 'mergeRecordLww'],
+        security: 'Validates URL & key before network calls, sends CORS-simple text/plain POST, and commits merged records inside an atomic Dexie transaction.'
+      },
+      {
+        path: 'src/lib/pairing.ts',
+        dir: 'src/lib/',
+        layer: 'lib',
+        loc: 103,
+        badge: 'Security & Pairing',
+        badgeClass: 'pill-green',
+        summary: 'Enforces HTTPS Apps Script /exec allowlist, 32+ char key minimum, URL-safe base64 pairing codec, and 48-char cryptographic key generation.',
+        exports: ['isValidAppsScriptUrl', 'validateSyncConfig', 'encodePairingCode', 'decodePairingCode', 'buildPairingUrl', 'generateRandomSyncKey'],
+        security: 'Core client-side security boundary preventing credential leaks to non-Google domains or weak keys.'
+      },
+      {
+        path: 'src/lib/csv.ts',
+        dir: 'src/lib/',
+        layer: 'lib',
+        loc: 291,
+        badge: 'CSV & Sanitizer',
+        badgeClass: 'pill-green',
+        summary: 'Parses MyFitnessPal & Google Form CSVs, guesses column mappings, detects duplicates, and exports sanitized CSVs.',
+        exports: ['parseCsvText', 'buildBpImportPreview', 'buildWeightImportPreview', 'sanitizeSpreadsheetCell', 'exportBpToCsv', 'exportWeightToCsv'],
+        security: 'Neutralizes spreadsheet formula injection (=, +, -, @, tab, CR) on exported tags and notes.'
+      },
+      {
+        path: 'src/lib/analytics.ts',
+        dir: 'src/lib/',
+        layer: 'lib',
+        loc: 484,
+        badge: 'Clinical Math',
+        badgeClass: 'pill-blue',
+        summary: 'AHA/ACC blood pressure zone classification, rolling averages, morning/evening comparisons, tag deltas, and weekly Pearson correlation.',
+        exports: ['classifyBp', 'computeBpSummary', 'computeWeightSummary', 'computeTimeOfDayBreakdown', 'computeTagBreakdown', 'computeWeightBpCorrelation'],
+        security: 'Pure deterministic client-side math.'
+      },
+      {
+        path: 'src/lib/chartSetup.ts',
+        dir: 'src/lib/',
+        layer: 'lib',
+        loc: 29,
+        badge: 'Chart.js',
+        badgeClass: 'pill-blue',
+        summary: 'Registers Chart.js scales, elements, annotation plugin, and date-fns time adapter.',
+        exports: ['ChartJS'],
+        security: 'Uses bundled local packages with no external CDN scripts.'
+      },
+      {
+        path: 'src/lib/sampleData.ts',
+        dir: 'src/lib/',
+        layer: 'lib',
+        loc: 108,
+        badge: 'Demo Data',
+        badgeClass: 'pill-blue',
+        summary: 'Deterministic PRNG generator creating 90 days of sample BP & weight entries plus clearAllLocalData().',
+        exports: ['loadDemoData', 'clearAllLocalData'],
+        security: 'Marks demo entries synced: false so users can test or clear locally.'
+      },
+      {
+        path: 'src/lib/__tests__/vitals.test.ts',
+        dir: 'src/lib/__tests__/',
+        layer: 'lib',
+        loc: 279,
+        badge: 'Vitest Suite',
+        badgeClass: 'pill-violet',
+        summary: 'Automated tests verifying AHA zones, analytics, CSV parsing/deduplication, formula injection escaping, pairing codec, key gen, and LWW merge.',
+        exports: ['Vitest unit specs'],
+        security: 'Verifies isValidAppsScriptUrl, fail-closed crypto check, and sanitizeSpreadsheetCell edge cases.'
+      },
+
+      // Backend & Docs
+      {
+        path: 'apps-script/Code.gs',
+        dir: 'apps-script/',
+        layer: 'backend',
+        loc: 326,
+        badge: 'Sync Server',
+        badgeClass: 'pill-green',
+        summary: 'Google Apps Script Web App handling ping & sync POSTs, managing BloodPressure, Weight, and Meta tabs in the user Sheet.',
+        exports: ['doGet', 'doPost', 'constantTimeEquals', 'mergeByLww', 'sanitizeSheetCell'],
+        security: 'Uses @OnlyCurrentDoc, Script Properties SYNC_KEY, constant-time compare, LockService, LWW merge, and cell sanitization.'
+      },
+      {
+        path: 'docs/SETUP.md',
+        dir: 'docs/',
+        layer: 'backend',
+        loc: 81,
+        badge: 'Docs',
+        badgeClass: 'pill-amber',
+        summary: 'End-user setup guide for GitHub Pages hosting, Apps Script deployment, QR pairing, key rotation, and CSV import.',
+        exports: ['Markdown guide'],
+        security: 'Documents key rotation, deployment invalidation, and GitHub Pages same-origin considerations.'
+      },
+
+      // Build & CI
+      {
+        path: 'vite.config.ts',
+        dir: './',
+        layer: 'infra',
+        loc: 86,
+        badge: 'Vite + CSP + PWA',
+        badgeClass: 'pill-violet',
+        summary: 'Configures React, Tailwind v4, manual vendor/charts chunks, VitePWA Workbox precaching, and production CSP meta injection.',
+        exports: ['cspMetaPlugin', 'defineConfig'],
+        security: 'Enforces strict Content-Security-Policy restricting connect-src to self and Google Apps Script domains.'
+      },
+      {
+        path: '.github/workflows/deploy.yml',
+        dir: '.github/workflows/',
+        layer: 'infra',
+        loc: 46,
+        badge: 'CI/CD',
+        badgeClass: 'pill-violet',
+        summary: 'GitHub Actions workflow building ./dist on push to main and publishing to GitHub Pages.',
+        exports: ['build', 'deploy'],
+        security: 'Builds purely static code with read-only contents permission and pages/id-token write.'
+      }
+    ];
+
+    const treeEl = document.getElementById('fileTree');
+    const gridEl = document.getElementById('moduleGrid');
+    const detailEl = document.getElementById('moduleDetail');
+    let activeLayer = 'all';
+    let selectedPath = 'src/lib/sync.ts';
+
+    function renderTree() {
+      const grouped = {};
+      MODULES.forEach((m) => {
+        if (!grouped[m.dir]) grouped[m.dir] = [];
+        grouped[m.dir].push(m);
+      });
+
+      treeEl.innerHTML = Object.entries(grouped)
+        .map(([dir, items]) => {
+          const rows = items
+            .map((m) => {
+              const name = m.path.split('/').pop();
+              const isSelected = m.path === selectedPath ? 'selected' : '';
+              const hidden = activeLayer !== 'all' && m.layer !== activeLayer ? 'style="opacity:0.35"' : '';
+              return `<button type="button" class="tree-item ${isSelected}" ${hidden} data-path="${m.path}">
+                <span>${name}</span>
+                <span class="tree-loc">${m.loc}L</span>
+              </button>`;
+            })
+            .join('');
+          return `<div class="tree-group"><div class="tree-dir">${dir}</div>${rows}</div>`;
+        })
+        .join('');
+
+      treeEl.querySelectorAll('.tree-item').forEach((btn) => {
+        btn.addEventListener('click', () => selectModule(btn.dataset.path));
+      });
+    }
+
+    function renderGrid() {
+      gridEl.innerHTML = MODULES.map((m) => {
+        const hidden = activeLayer !== 'all' && m.layer !== activeLayer ? 'hidden' : '';
+        const selected = m.path === selectedPath ? 'selected' : '';
+        return `<div class="module-card ${hidden} ${selected}" data-path="${m.path}">
+          <span class="pill ${m.badgeClass}">${m.badge}</span>
+          <div class="module-title">${m.path}</div>
+          <p class="module-desc">${m.summary}</p>
+          <div class="module-meta">
+            <span>${m.loc} lines</span>
+            <span>Click for details →</span>
+          </div>
+        </div>`;
+      }).join('');
+
+      gridEl.querySelectorAll('.module-card').forEach((card) => {
+        card.addEventListener('click', () => selectModule(card.dataset.path));
+      });
+    }
+
+    function renderDetail() {
+      const m = MODULES.find((x) => x.path === selectedPath) || MODULES[0];
+      detailEl.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+          <h4 style="margin:0;">${m.path} <span style="font-weight:500;color:var(--text-subtle);">(${m.loc} lines)</span></h4>
+          <span class="pill ${m.badgeClass}">${m.badge}</span>
+        </div>
+        <p>${m.summary}</p>
+        <p style="margin-bottom:10px;"><strong>Security / Integrity Role:</strong> ${m.security}</p>
+        <div class="detail-chips">
+          ${m.exports.map((e) => `<code>${e}</code>`).join('')}
+        </div>
+      `;
+    }
+
+    function selectModule(path) {
+      selectedPath = path;
+      renderTree();
+      renderGrid();
+      renderDetail();
+    }
+
+    document.getElementById('layerFilters').addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-btn');
+      if (!btn) return;
+      document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeLayer = btn.dataset.layer;
+      renderTree();
+      renderGrid();
+    });
+
+    selectModule(selectedPath);
+
+    // Interactive Sync Sequence Stepper
+    const SYNC_STEPS = [
+      {
+        num: 'Step 1',
+        title: 'Local Write & Queue',
+        heading: '1. Instant Local Persistence + 1200ms Debounced Trigger',
+        bullets: [
+          'Every BP/weight save or delete writes immediately to IndexedDB (<code>VitalsTrackerDB</code>) with a UUID, ISO <code>updatedAt</code>, and <code>synced: false</code>.',
+          'Deletes use soft tombstones (<code>deleted: true</code>) rather than removing rows, ensuring deletions replicate to other devices.',
+          '<code>useVitals.ts</code> schedules <code>scheduleAutoSync()</code> after 1200ms (or flushes automatically when the browser <code>online</code> event fires).'
+        ],
+        code: `// src/hooks/useVitals.ts
+const entry: BloodPressureEntry = {
+  id: input.id || createId(),
+  timestamp: input.timestamp,
+  ...values,
+  updatedAt: new Date().toISOString(),
+  deleted: false,
+  synced: false, // queued for next push
+};
+await db.bloodPressure.put(entry);
+scheduleAutoSync();`
+      },
+      {
+        num: 'Step 2',
+        title: 'Pre-Flight Validation',
+        heading: '2. Strict Endpoint Allowlist & Key-Length Gate',
+        bullets: [
+          'Before any network request leaves the device, <code>validateSyncConfig()</code> checks both <code>syncUrl</code> and <code>syncKey</code>.',
+          '<code>isValidAppsScriptUrl()</code> requires <code>https://script.google.com/macros/(u/N/)?s/&lt;id&gt;/exec</code> with zero query params, hashes, or userinfo.',
+          'Keys shorter than <code>MIN_SYNC_KEY_LENGTH</code> (32 chars) are blocked client-side before sending.'
+        ],
+        code: `// src/lib/pairing.ts
+const APPS_SCRIPT_PATH_RE =
+  /^\\/macros\\/(?:u\\/\\d+\\/)?s\\/[A-Za-z0-9_-]+\\/exec$/;
+
+if (url.protocol !== 'https:' || url.hostname !== 'script.google.com')
+  return false;
+if (url.username || url.password || url.search || url.hash)
+  return false;
+return APPS_SCRIPT_PATH_RE.test(url.pathname);`
+      },
+      {
+        num: 'Step 3',
+        title: 'CORS-Safe POST',
+        heading: '3. Minimal Dirty Push Over CSP-Restricted HTTPS',
+        bullets: [
+          'Client collects only unsynced records (<code>!e.synced</code>) plus non-secret <code>meta</code> (<code>goalWeightLbs</code>, <code>customTags</code>, <code>patientName</code>).',
+          '<code>fetch()</code> sends a <code>POST</code> with <code>Content-Type: text/plain;charset=utf-8</code> and <code>redirect: \'follow\'</code>—avoiding CORS <code>OPTIONS</code> preflights while allowing Google\'s redirect to <code>script.googleusercontent.com</code>.',
+          'Production CSP <code>connect-src</code> forbids the browser from calling any other external host.'
+        ],
+        code: `// src/lib/sync.ts
+const dirtyBp = allLocalBp.filter((e) => !e.synced);
+const dirtyWeight = allLocalWeight.filter((e) => !e.synced);
+
+const res = await fetch(settings.syncUrl.trim(), {
+  method: 'POST',
+  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+  body: JSON.stringify({ action: 'sync', syncKey, bloodPressure: dirtyBp, ... }),
+  redirect: 'follow',
+});`
+      },
+      {
+        num: 'Step 4',
+        title: 'Server Auth & Lock',
+        heading: '4. Constant-Time Secret Verification & ScriptLock',
+        bullets: [
+          '<code>Code.gs</code> reads <code>SYNC_KEY</code> from Apps Script <strong>Script Properties</strong> and enforces <code>length >= 32</code>.',
+          '<code>constantTimeEquals()</code> compares incoming <code>payload.syncKey</code> against <code>expectedKey</code> using bitwise XOR accumulation across every character.',
+          'Once authenticated, <code>LockService.getScriptLock().waitLock(15000)</code> prevents race conditions if phone and desktop sync simultaneously.'
+        ],
+        code: `// apps-script/Code.gs
+function constantTimeEquals(a, b) {
+  const sa = String(a || ''), sb = String(b || '');
+  if (!sa || !sb || sa.length !== sb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < sa.length; i++) {
+    diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+  }
+  return diff === 0;
+}`
+      },
+      {
+        num: 'Step 5',
+        title: 'Sheet LWW & Sanitize',
+        heading: '5. Server Last-Write-Wins Merge & Formula Escaping',
+        bullets: [
+          '<code>mergeByLww()</code> merges incoming dirty records with existing rows in <code>BloodPressure</code> and <code>Weight</code> by <code>id</code>, keeping whichever has the newer <code>updatedAt</code>.',
+          'Before writing back to the Sheet, <code>sanitizeSheetCell()</code> prepends <code>\'</code> to any string starting with <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, tab, or CR.',
+          'Returns the complete merged arrays and metadata JSON; <code>finally</code> always releases the lock.'
+        ],
+        code: `// apps-script/Code.gs
+function sanitizeSheetCell(value) {
+  const s = String(value == null ? '' : value);
+  return /^[\\t\\r ]*[=+\\-@]|^[\\t\\r]/.test(s) ? "'" + s : s;
+}
+// In mergeByLww:
+if (!prev || recTime >= prevTime) {
+  map[rec.id] = rec;
+  changed = true;
+}`
+      },
+      {
+        num: 'Step 6',
+        title: 'Atomic Hydration',
+        heading: '6. Atomic IndexedDB Transaction & Metadata Merge',
+        bullets: [
+          'Inside <code>db.transaction(\'rw\', db.bloodPressure, db.weight, ...)</code>, the client marks pushed records <code>synced: true</code>.',
+          'Remote records are normalized and compared against local records with <code>mergeRecordLww()</code> (<code>remoteMs &gt; localMs</code>).',
+          '<code>lastSyncedAt</code> is updated and missing profile metadata (<code>goalWeightLbs</code>, <code>patientName</code>, union of <code>customTags</code>) hydrates automatically.'
+        ],
+        code: `// src/lib/sync.ts
+await db.transaction('rw', db.bloodPressure, db.weight, async () => {
+  if (dirtyBp.length > 0) {
+    await db.bloodPressure.bulkPut(dirtyBp.map((e) => ({ ...e, synced: true })));
+  }
+  // Normalize & LWW-merge remote records
+  const { winner, changedLocal } = mergeRecordLww(local, normalized);
+  if (changedLocal) toPutBp.push({ ...winner, synced: true });
+});`
+      }
+    ];
+
+    const stepperEl = document.getElementById('syncStepper');
+    const stepPanelEl = document.getElementById('syncStepPanel');
+    let activeStep = 0;
+
+    function renderSyncStepper() {
+      stepperEl.innerHTML = SYNC_STEPS.map((s, idx) => `
+        <button type="button" class="step-btn ${idx === activeStep ? 'active' : ''}" data-step="${idx}">
+          <span class="step-num">${s.num}</span>
+          <span class="step-title">${s.title}</span>
+        </button>
+      `).join('');
+
+      stepperEl.querySelectorAll('.step-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeStep = Number(btn.dataset.step);
+          renderSyncStepper();
+        });
+      });
+
+      const cur = SYNC_STEPS[activeStep];
+      stepPanelEl.innerHTML = `
+        <div>
+          <h3>${cur.heading}</h3>
+          <ul>${cur.bullets.map((b) => `<li>${b}</li>`).join('')}</ul>
+        </div>
+        <pre><code>${cur.code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>
+      `;
+    }
+
+    renderSyncStepper();
+  </script>
+</body>
+</html>

@@ -1,23 +1,29 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { format } from 'date-fns';
 import {
+  BookOpen,
   Check,
+  ChevronDown,
+  ChevronUp,
   Cloud,
   Copy,
   Download,
   Eye,
   EyeOff,
+  FileCode2,
   KeyRound,
   Plus,
   QrCode,
   RefreshCw,
+  Smartphone,
   Sparkles,
   Tag,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
+import appsScriptCode from '../../apps-script/Code.gs?raw';
 import {
   MIN_SYNC_KEY_LENGTH,
   buildPairingUrl,
@@ -83,8 +89,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [pairingInput, setPairingInput] = useState('');
   const [pendingCodePair, setPendingCodePair] = useState<PairingPayload | null>(null);
-  const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedField, setCopiedField] = useState<'script' | 'key' | 'prop' | 'pairCode' | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const [syncGuideOverride, setSyncGuideOverride] = useState<boolean | null>(null);
+  const [showPairingGuide, setShowPairingGuide] = useState(true);
   const [confirmClear, setConfirmClear] = useState(false);
+
+  const isSyncConfigured = Boolean(settings.syncUrl.trim() && settings.syncKey.trim());
+  const showSyncGuide = syncGuideOverride ?? !isSyncConfigured;
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     setGoalWeight(settings.goalWeightLbs !== null ? String(settings.goalWeightLbs) : '');
@@ -187,12 +207,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     await applyDecodedPairing(decoded);
   };
 
+  const copyWithFeedback = async (
+    field: 'script' | 'key' | 'prop' | 'pairCode',
+    text: string,
+    toastMessage: string
+  ) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedField(field);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => setCopiedField(null), 2000);
+      onShowToast(toastMessage);
+    } catch {
+      onShowToast('Clipboard unavailable — please select and copy manually');
+    }
+  };
+
   const handleCopyPairingCode = async () => {
     if (!syncUrl.trim() || !syncKey.trim()) return;
     const code = encodePairingCode({ syncUrl, syncKey });
-    await navigator.clipboard.writeText(code);
-    setCopiedCode(true);
-    window.setTimeout(() => setCopiedCode(false), 2000);
+    await copyWithFeedback('pairCode', code, 'Pairing code copied');
   };
 
   const handleExportJson = () => {
@@ -347,12 +383,140 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               Your credentials are saved only in this device’s local browser storage—never in GitHub.
             </p>
           </div>
-          {settings.lastSyncedAt && (
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              Last synced: {format(new Date(settings.lastSyncedAt), 'MMM d, h:mm a')}
-            </span>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {settings.lastSyncedAt && (
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Last synced: {format(new Date(settings.lastSyncedAt), 'MMM d, h:mm a')}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setSyncGuideOverride(!showSyncGuide)}
+              aria-expanded={showSyncGuide}
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-sky-500" />
+              {showSyncGuide ? 'Hide Setup Guide' : 'Setup Guide'}
+              {showSyncGuide ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            </button>
+          </div>
         </div>
+
+        {showSyncGuide && (
+          <div className="mt-4 rounded-2xl border border-sky-200/80 bg-sky-50/60 p-4 text-xs text-slate-700 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-slate-200">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold text-slate-900 dark:text-white">
+                First-Time Google Sheet Setup (5 Minutes)
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  void copyWithFeedback(
+                    'script',
+                    appsScriptCode,
+                    'Copied Code.gs to clipboard — paste it into Apps Script'
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-700"
+              >
+                {copiedField === 'script' ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  <FileCode2 className="h-3.5 w-3.5" />
+                )}
+                {copiedField === 'script' ? 'Copied Code.gs' : 'Copy Code.gs'}
+              </button>
+            </div>
+
+            <ol className="mt-3 list-decimal space-y-2 pl-4 leading-relaxed">
+              <li>
+                Create a brand-new Google Sheet in Google Drive (e.g., <strong>Vitals Data</strong>).{' '}
+                <span className="text-slate-500 dark:text-slate-400">
+                  (The script automatically creates <code className="font-mono">BloodPressure</code>,{' '}
+                  <code className="font-mono">Weight</code>, and <code className="font-mono">Meta</code> tabs on
+                  first sync.)
+                </span>
+              </li>
+              <li>
+                In the Sheet menu, open <strong>Extensions → Apps Script</strong>, delete any starter code in{' '}
+                <code className="font-mono">Code.gs</code>, click <strong>Copy Code.gs</strong> above, paste it in,
+                and save (<code className="font-mono">Ctrl+S</code> / <code className="font-mono">Cmd+S</code>).{' '}
+                <span className="text-slate-500 dark:text-slate-400">
+                  (Includes <code className="font-mono">@OnlyCurrentDoc</code> so Google only grants access to this
+                  single spreadsheet.)
+                </span>
+              </li>
+              <li>
+                Click <strong>Generate strong key</strong> below (48 chars, min 32), then copy it. In Apps Script,
+                open <strong>Project Settings</strong> (gear icon) → <strong>Script Properties</strong> →{' '}
+                <strong>Add script property</strong>:
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 rounded-xl bg-white/80 px-3 py-2 dark:bg-slate-900/60">
+                  <span>
+                    Property:{' '}
+                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono font-semibold dark:bg-slate-800">
+                      SYNC_KEY
+                    </code>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void copyWithFeedback('prop', 'SYNC_KEY', 'Copied property name SYNC_KEY')}
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-0.5 text-[11px] font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                  >
+                    {copiedField === 'prop' ? (
+                      <Check className="h-3 w-3 text-emerald-500" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                    {copiedField === 'prop' ? 'Copied' : 'Copy name'}
+                  </button>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    • Value: <em>paste your Secret Sync Key</em> → <strong>Save script properties</strong>
+                  </span>
+                </div>
+              </li>
+              <li>
+                Click <strong>Deploy → New deployment</strong> → gear icon next to <em>Select type</em> →{' '}
+                <strong>Web app</strong>:
+                <ul className="mt-1 list-disc pl-4 text-slate-600 dark:text-slate-300">
+                  <li>
+                    <strong>Execute as:</strong> <code className="font-mono">Me</code>
+                  </li>
+                  <li>
+                    <strong>Who has access:</strong> <code className="font-mono">Anyone</code>{' '}
+                    <span className="text-slate-500 dark:text-slate-400">
+                      (required for browser CORS requests; every request is verified against your{' '}
+                      <code className="font-mono">SYNC_KEY</code>)
+                    </span>
+                  </li>
+                </ul>
+                Click <strong>Deploy</strong>, authorize permissions when prompted, and copy the{' '}
+                <strong>Web app URL</strong> (ends with <code className="font-mono">/exec</code>).
+              </li>
+              <li>
+                Paste the Web app URL below, click <strong>Save Sync Config</strong>, then{' '}
+                <strong>Test Connection</strong> and <strong>Sync Now</strong>.
+              </li>
+            </ol>
+
+            <details className="mt-3 border-t border-sky-200/70 pt-2.5 dark:border-sky-500/20">
+              <summary className="cursor-pointer font-semibold text-slate-800 hover:underline dark:text-slate-100">
+                Rotating your Secret Sync Key (if a QR code, link, or device is lost)
+              </summary>
+              <ol className="mt-2 list-decimal space-y-1 pl-4 text-slate-600 dark:text-slate-300">
+                <li>Click <strong>Generate strong key</strong> below and copy the new key.</li>
+                <li>
+                  In your Google Sheet → <strong>Extensions → Apps Script → Project Settings → Script Properties</strong>,
+                  update <code className="font-mono">SYNC_KEY</code> to the new key and save.
+                </li>
+                <li>Click <strong>Save Sync Config</strong> below and re-pair your other devices.</li>
+                <li>
+                  <em>(Optional)</em> Create a <strong>New deployment</strong> in Apps Script, archive the old one, and
+                  update the Web app URL below to invalidate the old endpoint URL as well.
+                </li>
+              </ol>
+            </details>
+          </div>
+        )}
 
         <form onSubmit={handleSaveSync} className="mt-4 space-y-3">
           <div>
@@ -369,18 +533,36 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           <div>
-            <div className="mb-1 flex items-center justify-between">
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
                 Secret Sync Key (min {MIN_SYNC_KEY_LENGTH} chars)
               </label>
-              <button
-                type="button"
-                onClick={() => setSyncKey(generateRandomSyncKey())}
-                className="inline-flex items-center gap-1 text-xs font-medium text-sky-600 hover:underline dark:text-sky-400"
-              >
-                <KeyRound className="h-3 w-3" />
-                Generate strong key
-              </button>
+              <div className="flex items-center gap-3">
+                {syncKey.trim() && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void copyWithFeedback('key', syncKey.trim(), 'Secret Sync Key copied to clipboard')
+                    }
+                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:underline dark:text-slate-300"
+                  >
+                    {copiedField === 'key' ? (
+                      <Check className="h-3 w-3 text-emerald-500" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                    {copiedField === 'key' ? 'Copied key' : 'Copy key'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSyncKey(generateRandomSyncKey())}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-sky-600 hover:underline dark:text-sky-400"
+                >
+                  <KeyRound className="h-3 w-3" />
+                  Generate strong key
+                </button>
+              </div>
             </div>
             <div className="relative">
               <input
@@ -468,26 +650,74 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 Scan the QR code with your phone camera to copy your sync setup in one tap.
               </p>
             </div>
-            {syncUrl.trim() && syncKey.trim() && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowQr((v) => !v)}
-                  className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
-                >
-                  {showQr ? 'Hide QR Code' : 'Show QR Code'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCopyPairingCode}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
-                >
-                  {copiedCode ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copiedCode ? 'Copied' : 'Copy Code'}
-                </button>
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {syncUrl.trim() && syncKey.trim() && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowQr((v) => !v)}
+                    className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                  >
+                    {showQr ? 'Hide QR Code' : 'Show QR Code'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyPairingCode}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                  >
+                    {copiedField === 'pairCode' ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-500" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    {copiedField === 'pairCode' ? 'Copied' : 'Copy Code'}
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowPairingGuide((v) => !v)}
+                aria-expanded={showPairingGuide}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <Smartphone className="h-3.5 w-3.5 text-sky-500" />
+                {showPairingGuide ? 'Hide Guide' : 'Phone & Pairing Guide'}
+                {showPairingGuide ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              </button>
+            </div>
           </div>
+
+          {showPairingGuide && (
+            <div className="mt-3 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5 text-xs text-slate-700 dark:border-slate-700/80 dark:bg-slate-800/50 dark:text-slate-200">
+              <p className="font-semibold text-slate-900 dark:text-white">
+                How to pair &amp; install Vitals on your phone
+              </p>
+              <ol className="mt-2 list-decimal space-y-1.5 pl-4 leading-relaxed">
+                <li>
+                  <strong>From your configured desktop:</strong> Click <strong>Show QR Code</strong> (auto-hides after
+                  60 seconds) and scan it with your phone’s camera, or click <strong>Copy Code</strong> and paste it
+                  into <strong>Pair Device</strong> below.
+                </li>
+                <li>
+                  <strong>Confirm &amp; sync:</strong> Vitals opens, strips the key from the address bar, asks you to
+                  confirm the Apps Script endpoint, saves your settings locally, and syncs all readings.
+                </li>
+                <li>
+                  <strong>Install to Home Screen (PWA):</strong>
+                  <ul className="mt-1 list-disc pl-4 text-slate-600 dark:text-slate-300">
+                    <li>
+                      <strong>iPhone (Safari):</strong> Tap <strong>Share</strong> → <strong>Add to Home Screen</strong>{' '}
+                      → <strong>Add</strong>.
+                    </li>
+                    <li>
+                      <strong>Android (Chrome):</strong> Tap the browser menu (<code className="font-mono">⋮</code>) →{' '}
+                      <strong>Install app</strong> / <strong>Add to Home screen</strong>.
+                    </li>
+                  </ul>
+                </li>
+              </ol>
+            </div>
+          )}
 
           {showQr && qrDataUrl && (
             <div className="mt-4 flex flex-col items-center rounded-2xl bg-slate-50 p-4 text-center dark:bg-slate-800/60">
