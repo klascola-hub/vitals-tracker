@@ -191,6 +191,9 @@ export const LogModal: React.FC<LogModalProps> = ({
   };
 
   const allDisplayTags = Array.from(new Set([...availableTags, ...tags]));
+  const secondaryInputClass = `w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:focus:bg-slate-900 ${
+    mode === 'bp' ? 'focus:border-rose-500' : 'focus:border-sky-500'
+  }`;
 
   return (
     <div
@@ -314,7 +317,7 @@ export const LogModal: React.FC<LogModalProps> = ({
                   type="datetime-local"
                   value={dateTime}
                   onChange={(e) => setDateTime(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                  className={`${secondaryInputClass} py-2.5`}
                   required
                 />
               </div>
@@ -335,7 +338,7 @@ export const LogModal: React.FC<LogModalProps> = ({
                       placeholder="e.g. 68"
                       value={pulse}
                       onChange={(e) => setPulse(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                      className={`${secondaryInputClass} py-2`}
                     />
                   </div>
 
@@ -373,7 +376,7 @@ export const LogModal: React.FC<LogModalProps> = ({
                       placeholder="e.g. Left arm, rested 5 min, after coffee..."
                       value={bpNotes}
                       onChange={(e) => setBpNotes(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-rose-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                      className={`${secondaryInputClass} py-2`}
                     />
                   </div>
                 </div>
@@ -426,7 +429,7 @@ export const LogModal: React.FC<LogModalProps> = ({
                   type="datetime-local"
                   value={dateTime}
                   onChange={(e) => setDateTime(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-sky-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                  className={`${secondaryInputClass} py-2.5`}
                   required
                 />
               </div>
@@ -448,7 +451,7 @@ export const LogModal: React.FC<LogModalProps> = ({
                       placeholder="e.g. 21.5"
                       value={bodyFatPct}
                       onChange={(e) => setBodyFatPct(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-sky-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                      className={`${secondaryInputClass} py-2`}
                     />
                   </div>
 
@@ -461,7 +464,7 @@ export const LogModal: React.FC<LogModalProps> = ({
                       placeholder="e.g. Morning fasted weigh-in..."
                       value={weightNotes}
                       onChange={(e) => setWeightNotes(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm focus:border-sky-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                      className={`${secondaryInputClass} py-2`}
                     />
                   </div>
                 </div>
