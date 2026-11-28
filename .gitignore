@@ -1,0 +1,13 @@
+node_modules
+dist
+.DS_Store
+*.local
+
+# Personal health data exports & local backups (never commit to a public repo)
+*.csv
+vitals-backup*.json
+.env
+.env.*
+.clasp.json
+.claspignore
+*.bak
