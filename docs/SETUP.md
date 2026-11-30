@@ -50,14 +50,28 @@ This guide walks you through hosting **Vitals** for free on **GitHub Pages**, co
 
 ---
 
-## 3. Install on Your Phone & Pair via QR Code
+## 3. Install as an App (PWA) & Updates
 
-1. On your **desktop**, open Vitals → **Settings → Pair Another Device** → click **Show QR Code**. *(The QR code automatically hides after 60 seconds.)*
-2. Point your **phone's camera** at the QR code and tap the link:
+### Install Vitals as an App
+
+From the open website in your browser:
+
+- **Chromebook / Desktop (Chrome):** Click the **Install** icon (monitor with a downward arrow) on the right side of the address bar, or open the Chrome menu (`⋮`) → **Cast, save, and share** → **Install page as app…** *(or **Install Vitals…**)*.
+- **Android (Chrome):** Tap the browser menu (`⋮`) → **Add to Home screen** → **Install** *(or **Install app**)*.
+- **iPhone / iPad (Safari):** Tap the **Share** button → **Add to Home Screen** → **Add**. *(Must be done in Safari.)*
+
+### Updating to New Versions
+
+Vitals checks for updates automatically in the background whenever you open the app while online. When a new version is published, it downloads silently—simply **close and reopen the app** (or reload the page) to switch to the new version. Your local data is never erased during updates, and you can check your current version and build date at the bottom of **Settings**.
+
+---
+
+## 4. Pair Another Device via QR Code
+
+1. On your **configured device**, open Vitals → **Settings → Pair Another Device** → click **Show QR Code** *(auto-hides after 60 seconds)* or **Copy Code**.
+2. On your **second device**, scan the QR code with your camera (or paste the pairing code into **Settings → Pair Another Device → Pair Device**):
    - Vitals opens, immediately strips the key from the address bar, asks you to confirm the Apps Script endpoint, saves your settings locally, and syncs all your data.
-3. **Install to Home Screen:**
-   - **iPhone (Safari):** Tap the **Share** button → **Add to Home Screen** → **Add**.
-   - **Android (Chrome):** Tap the browser menu (`⋮`) → **Install app** / **Add to Home screen**.
+3. **iPhone / iPad tip:** On iOS, Safari and the installed Home Screen PWA can have separate local storage. Install Vitals to your Home Screen first, open it from the Home Screen icon, and then paste your pairing code in **Settings → Pair Device** (or enter your sync config there) so the installed app holds your synced data.
 
 ### Rotating Your Secret Sync Key
 If a pairing QR code, pairing link, or paired device is ever lost or exposed:
@@ -68,7 +82,7 @@ If a pairing QR code, pairing link, or paired device is ever lost or exposed:
 
 ---
 
-## 4. Import Your Existing History
+## 5. Import Your Existing History
 
 ### Blood Pressure (from your old Google Form / Sheet)
 1. Open your old Google Sheet → **File → Download → Comma Separated Values (.csv)**.

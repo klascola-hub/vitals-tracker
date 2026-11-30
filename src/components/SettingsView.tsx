@@ -254,7 +254,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Goals, context tags, Google Sheets sync, QR device pairing, and backups
+          Goals, context tags, Google Sheets sync, PWA install, and backups
         </p>
       </div>
 
@@ -680,8 +680,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 aria-expanded={showPairingGuide}
                 className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
-                <Smartphone className="h-3.5 w-3.5 text-sky-500" />
-                {showPairingGuide ? 'Hide Guide' : 'Phone & Pairing Guide'}
+                <QrCode className="h-3.5 w-3.5 text-sky-500" />
+                {showPairingGuide ? 'Hide Guide' : 'Pairing Guide'}
                 {showPairingGuide ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
               </button>
             </div>
@@ -689,31 +689,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           {showPairingGuide && (
             <div className="mt-3 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5 text-xs text-slate-700 dark:border-slate-700/80 dark:bg-slate-800/50 dark:text-slate-200">
-              <p className="font-semibold text-slate-900 dark:text-white">
-                How to pair &amp; install Vitals on your phone
-              </p>
+              <p className="font-semibold text-slate-900 dark:text-white">How to pair another device</p>
               <ol className="mt-2 list-decimal space-y-1.5 pl-4 leading-relaxed">
                 <li>
-                  <strong>From your configured desktop:</strong> Click <strong>Show QR Code</strong> (auto-hides after
+                  <strong>From your configured device:</strong> Click <strong>Show QR Code</strong> (auto-hides after
                   60 seconds) and scan it with your phone’s camera, or click <strong>Copy Code</strong> and paste it
-                  into <strong>Pair Device</strong> below.
+                  into <strong>Pair Device</strong> below on your second device.
                 </li>
                 <li>
                   <strong>Confirm &amp; sync:</strong> Vitals opens, strips the key from the address bar, asks you to
-                  confirm the Apps Script endpoint, saves your settings locally, and syncs all readings.
-                </li>
-                <li>
-                  <strong>Install to Home Screen (PWA):</strong>
-                  <ul className="mt-1 list-disc pl-4 text-slate-600 dark:text-slate-300">
-                    <li>
-                      <strong>iPhone (Safari):</strong> Tap <strong>Share</strong> → <strong>Add to Home Screen</strong>{' '}
-                      → <strong>Add</strong>.
-                    </li>
-                    <li>
-                      <strong>Android (Chrome):</strong> Tap the browser menu (<code className="font-mono">⋮</code>) →{' '}
-                      <strong>Install app</strong> / <strong>Add to Home screen</strong>.
-                    </li>
-                  </ul>
+                  confirm the Apps Script endpoint, saves your settings locally, and syncs all readings.{' '}
+                  <span className="text-slate-500 dark:text-slate-400">
+                    (On iPhone/iPad, install Vitals to your Home Screen first and paste the pairing code inside the
+                    installed app so it shares your synced data.)
+                  </span>
                 </li>
               </ol>
             </div>
@@ -775,7 +764,54 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </section>
 
-      {/* 4. Data Import, Export & Local Storage */}
+      {/* 4. Install as an App (PWA) */}
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <h2 className="flex items-center gap-2 text-base font-bold">
+          <Smartphone className="h-4 w-4 text-sky-500" />
+          Install as an App (PWA)
+        </h2>
+        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+          Install Vitals for offline access and its own app icon on your phone, tablet, or Chromebook.
+        </p>
+
+        <div className="mt-3 space-y-3 text-xs text-slate-700 dark:text-slate-200">
+          <div>
+            <p className="font-semibold text-slate-900 dark:text-white">From the open website in your browser:</p>
+            <ul className="mt-1.5 list-disc space-y-1.5 pl-4 leading-relaxed text-slate-600 dark:text-slate-300">
+              <li>
+                <strong>Chromebook / Desktop (Chrome):</strong> Click the <strong>Install</strong> icon on the right
+                side of the address bar, or open the Chrome menu (<code className="font-mono">⋮</code>) →{' '}
+                <strong>Cast, save, and share</strong> → <strong>Install page as app…</strong> /{' '}
+                <strong>Install Vitals…</strong>.
+              </li>
+              <li>
+                <strong>Android (Chrome):</strong> Tap the browser menu (<code className="font-mono">⋮</code>) →{' '}
+                <strong>Add to Home screen</strong> → <strong>Install</strong> (or <strong>Install app</strong>).
+              </li>
+              <li>
+                <strong>iPhone / iPad (Safari):</strong> Tap <strong>Share</strong> → <strong>Add to Home Screen</strong>{' '}
+                → <strong>Add</strong>.{' '}
+                <span className="text-slate-500 dark:text-slate-400">
+                  (Safari and the Home Screen app have separate local storage—open Vitals from the Home Screen icon
+                  before pairing your Google Sheet.)
+                </span>
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-3 leading-relaxed dark:border-slate-700/80 dark:bg-slate-800/50">
+            <p className="font-semibold text-slate-900 dark:text-white">How updates work</p>
+            <p className="mt-1 text-slate-600 dark:text-slate-300">
+              Vitals checks for new versions automatically in the background whenever you open the app online. When an
+              update is ready, simply <strong>close and reopen the app</strong> (or reload) to switch to the new
+              version. Your local readings are never erased during updates, and you can verify your current version at
+              the bottom of this page.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Data Import, Export & Local Storage */}
       <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-base font-bold">Data Migration & Backups</h2>
         <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -827,6 +863,40 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </button>
         </div>
 
+        <details className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/80 p-3 text-xs text-slate-700 dark:border-slate-700/80 dark:bg-slate-800/50 dark:text-slate-200">
+          <summary className="cursor-pointer font-semibold text-slate-900 hover:underline dark:text-white">
+            Accepted CSV formats &amp; column rules
+          </summary>
+          <div className="mt-2.5 space-y-2 leading-relaxed text-slate-600 dark:text-slate-300">
+            <p>
+              <strong>Flexible layout:</strong> Columns can be in <strong>any order</strong> and{' '}
+              <strong>extra unmapped columns are ignored</strong>. Include a header row—Vitals auto-detects common
+              column names and lets you adjust every mapping manually before importing.
+            </p>
+            <ul className="list-disc space-y-1 pl-4">
+              <li>
+                <strong>Blood Pressure CSV:</strong> Requires a <strong>Date / Timestamp</strong> column plus either
+                separate <strong>Systolic</strong> (50–300) and <strong>Diastolic</strong> (30–200) columns, or a single
+                combined column like <code className="font-mono">120/80</code>. Optional:{' '}
+                <strong>Pulse</strong> (25–240), <strong>Tags</strong> (separated by commas, semicolons, or pipes), and{' '}
+                <strong>Notes</strong>.
+              </li>
+              <li>
+                <strong>Weight CSV (MyFitnessPal or custom):</strong> Requires a <strong>Date / Timestamp</strong>{' '}
+                column and <strong>Weight</strong> in lbs (40–900; unit text like{' '}
+                <code className="font-mono">180.5 lbs</code> is stripped automatically). Optional:{' '}
+                <strong>Body Fat %</strong> (2–75) and <strong>Notes</strong>.
+              </li>
+              <li>
+                <strong>Dates &amp; duplicates:</strong> Accepts <code className="font-mono">YYYY-MM-DD</code>,{' '}
+                <code className="font-mono">MM/DD/YYYY</code> (with optional time and AM/PM), and ISO timestamps.
+                Duplicates (same BP within 2 minutes, or same weight on the same day) and invalid/blank rows are
+                automatically skipped.
+              </li>
+            </ul>
+          </div>
+        </details>
+
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
           <button
             type="button"
@@ -872,6 +942,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           )}
         </div>
       </section>
+
+      <footer className="pb-2 text-center text-xs text-slate-400 dark:text-slate-500">
+        Vitals v{__APP_VERSION__} • Built {__APP_BUILD_DATE__}
+      </footer>
     </div>
   );
 };

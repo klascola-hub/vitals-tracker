@@ -1,7 +1,13 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as {
+  version: string;
+};
+const APP_BUILD_DATE = new Date().toISOString().slice(0, 10);
 
 const PRODUCTION_CSP = [
   "default-src 'self'",
@@ -37,6 +43,10 @@ function cspMetaPlugin(): Plugin {
 export default defineConfig({
   // Relative base works both locally and on GitHub Pages (https://<user>.github.io/<repo>/)
   base: './',
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __APP_BUILD_DATE__: JSON.stringify(APP_BUILD_DATE),
+  },
   build: {
     rollupOptions: {
       output: {
