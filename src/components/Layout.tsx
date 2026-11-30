@@ -11,9 +11,11 @@ import {
   Loader2,
   Moon,
   Plus,
+  RefreshCw,
   Settings,
   Sun,
   AlertCircle,
+  X,
 } from 'lucide-react';
 import type { SyncState, TabKey, ThemeMode } from '../types/vitals';
 
@@ -27,6 +29,9 @@ interface LayoutProps {
   isDark: boolean;
   onToggleTheme: (next: ThemeMode) => void;
   toast: string | null;
+  updateAvailable?: boolean;
+  onApplyUpdate?: () => void;
+  onDismissUpdate?: () => void;
   children: React.ReactNode;
 }
 
@@ -48,6 +53,9 @@ export const Layout: React.FC<LayoutProps> = ({
   isDark,
   onToggleTheme,
   toast,
+  updateAvailable,
+  onApplyUpdate,
+  onDismissUpdate,
   children,
 }) => {
   const renderSyncPill = () => {
@@ -205,6 +213,34 @@ export const Layout: React.FC<LayoutProps> = ({
         </header>
 
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-5 sm:px-6 md:pb-10 md:pt-7">
+          {updateAvailable && (
+            <div
+              role="status"
+              className="no-print mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-950 shadow-xs dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-100"
+            >
+              <div className="flex items-center gap-2 font-medium">
+                <RefreshCw className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
+                <span>A new version of Vitals is ready.</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onApplyUpdate}
+                  className="rounded-xl bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-700"
+                >
+                  Reload to Update
+                </button>
+                <button
+                  type="button"
+                  onClick={onDismissUpdate}
+                  className="rounded-lg p-1 text-sky-700 hover:bg-sky-100 dark:text-sky-300 dark:hover:bg-sky-500/20"
+                  aria-label="Dismiss update banner"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
           {children}
         </main>
       </div>

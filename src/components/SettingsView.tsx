@@ -802,10 +802,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-3 leading-relaxed dark:border-slate-700/80 dark:bg-slate-800/50">
             <p className="font-semibold text-slate-900 dark:text-white">How updates work</p>
             <p className="mt-1 text-slate-600 dark:text-slate-300">
-              Vitals checks for new versions automatically in the background whenever you open the app online. When an
-              update is ready, simply <strong>close and reopen the app</strong> (or reload) to switch to the new
-              version. Your local readings are never erased during updates, and you can verify your current version at
-              the bottom of this page.
+              Vitals checks for new versions automatically whenever you open or return to the app online. When an update
+              is ready, a banner appears at the top of the screen—tap <strong>Reload to Update</strong> to switch
+              immediately. Your local readings are never erased during updates, and you can verify your current version
+              at the bottom of this page.
             </p>
           </div>
         </div>

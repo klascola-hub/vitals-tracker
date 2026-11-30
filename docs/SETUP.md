@@ -62,7 +62,7 @@ From the open website in your browser:
 
 ### Updating to New Versions
 
-Vitals checks for updates automatically in the background whenever you open the app while online. When a new version is published, it downloads silently—simply **close and reopen the app** (or reload the page) to switch to the new version. Your local data is never erased during updates, and you can check your current version and build date at the bottom of **Settings**.
+Vitals checks for updates automatically whenever you open or return to the app while online. When a new version is ready, an update banner appears at the top of the screen—tap **Reload to Update** to switch immediately (no need to force-stop the app). Your local data is never erased during updates, and you can check your current version and build date at the bottom of **Settings**.
 
 ---
 

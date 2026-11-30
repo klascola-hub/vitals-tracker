@@ -8,6 +8,7 @@ import { Layout } from './components/Layout';
 import { LogModal, type LogModalMode } from './components/LogModal';
 import { ReportView } from './components/ReportView';
 import { SettingsView } from './components/SettingsView';
+import { usePwaUpdate } from './hooks/usePwaUpdate';
 import { useTheme } from './hooks/useTheme';
 import { useVitals } from './hooks/useVitals';
 import { clearAllLocalData, loadDemoData } from './lib/sampleData';
@@ -37,6 +38,7 @@ export const App: React.FC = () => {
   } = useVitals();
 
   const isDark = useTheme(settings.theme);
+  const { updateAvailable, applyUpdate, dismissUpdate } = usePwaUpdate();
 
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
   const [logOpen, setLogOpen] = useState(false);
@@ -86,6 +88,9 @@ export const App: React.FC = () => {
         isDark={isDark}
         onToggleTheme={(next) => void saveSettings({ theme: next })}
         toast={toast}
+        updateAvailable={updateAvailable}
+        onApplyUpdate={applyUpdate}
+        onDismissUpdate={dismissUpdate}
       >
         {activeTab === 'dashboard' && (
           <DashboardView
