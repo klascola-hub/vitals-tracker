@@ -57,6 +57,8 @@ interface SettingsViewProps {
   onLoadDemo: () => Promise<void>;
   onClearAll: () => Promise<void>;
   onShowToast: (msg: string) => void;
+  checkingForUpdate?: boolean;
+  onCheckForUpdate?: () => Promise<void>;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -72,6 +74,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onLoadDemo,
   onClearAll,
   onShowToast,
+  checkingForUpdate = false,
+  onCheckForUpdate,
 }) => {
   const [goalWeight, setGoalWeight] = useState(
     settings.goalWeightLbs !== null ? String(settings.goalWeightLbs) : ''
@@ -943,8 +947,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </section>
 
-      <footer className="pb-2 text-center text-xs text-slate-400 dark:text-slate-500">
-        Vitals v{__APP_VERSION__} • Built {__APP_BUILD_DATE__}
+      <footer className="flex flex-wrap items-center justify-center gap-3 pb-2 text-xs text-slate-400 dark:text-slate-500">
+        <span>
+          Vitals v{__APP_VERSION__} • Built {__APP_BUILD_DATE__}
+        </span>
+        {onCheckForUpdate && (
+          <button
+            type="button"
+            onClick={() => void onCheckForUpdate()}
+            disabled={checkingForUpdate}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            <RefreshCw className={`h-3 w-3 ${checkingForUpdate ? 'animate-spin' : ''}`} />
+            {checkingForUpdate ? 'Checking…' : 'Check for Updates'}
+          </button>
+        )}
       </footer>
     </div>
   );

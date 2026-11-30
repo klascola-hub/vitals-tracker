@@ -62,7 +62,7 @@ export default defineConfig({
     tailwindcss(),
     cspMetaPlugin(),
     VitePWA({
-      registerType: 'prompt',
+      registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
       manifest: {
         name: 'Vitals — Blood Pressure & Weight Tracker',

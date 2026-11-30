@@ -38,7 +38,20 @@ export const App: React.FC = () => {
   } = useVitals();
 
   const isDark = useTheme(settings.theme);
-  const { updateAvailable, applyUpdate, dismissUpdate } = usePwaUpdate();
+  const { updateAvailable, checkingForUpdate, checkForUpdate, applyUpdate, dismissUpdate } = usePwaUpdate();
+
+  const handleCheckForUpdate = async () => {
+    const result = await checkForUpdate();
+    if (result === 'update-found') {
+      showToast('Update ready — tap Reload to Update at the top');
+    } else if (result === 'up-to-date') {
+      showToast(`You’re on the latest version (v${__APP_VERSION__})`);
+    } else if (result === 'offline') {
+      showToast('Offline — connect to check for updates');
+    } else {
+      showToast('Update check unavailable in this browser mode');
+    }
+  };
 
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
   const [logOpen, setLogOpen] = useState(false);
@@ -154,6 +167,8 @@ export const App: React.FC = () => {
             onLoadDemo={handleLoadDemo}
             onClearAll={handleClearAll}
             onShowToast={showToast}
+            checkingForUpdate={checkingForUpdate}
+            onCheckForUpdate={handleCheckForUpdate}
           />
         )}
       </Layout>
